@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AEGIS PHANTOM — Security &amp; Defense Portal</title>
+  <style>
+    :root {
+      --bg: #070b11;
+      --panel: #0f1724;
+      --panel-2: #152033;
+      --line: #23324a;
+      --text: #eaf0f8;
+      --muted: #8b9bb4;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #101b2e 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .brand-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand {
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      font-size: 15px;
+    }
+
+    .stage-tag {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .dot.green {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+    }
+
+    .dot.red {
+      background: var(--red);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.65);
+    }
+
+    .dot.blue {
+      background: var(--blue);
+      box-shadow: 0 0 8px rgba(59, 130, 246, 0.65);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+
+    p.sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 12px 0 6px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    .btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 14px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--blue);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn.green {
+      background: var(--green);
+      color: #051409;
+    }
+
+    .btn.ghost {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--text);
+      margin-top: 10px;
+    }
+
+    .err {
+      margin-top: 10px;
+      color: #fca5a5;
+      font-size: 12px;
+      min-height: 18px;
+    }
+
+    .progress-wrap {
+      margin: 12px 0 16px;
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--green);
+      transition: width 0.25s ease;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .stat .k {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat .v {
+      font-size: 18px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .sim-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .records-box {
+      margin-top: 16px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .records-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .record-item {
+      font-size: 12px;
+      padding: 7px 0;
+      border-top: 1px solid #182232;
+      color: var(--text);
+    }
+
+    .record-item:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .muted-small {
+      color: var(--muted);
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand-box">
+        <span class="brand">AEGIS PHANTOM</span>
+        <span id="stageLabel" class="stage-tag">STAGE 1 OF 3 · GATE LOCKED</span>
+      </div>
+      <div class="status-pill">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusLabel">STANDBY</span>
+      </div>
+    </header>
+
+    <!-- STAGE 1: STRICT REGISTRATION / LOGIN GATE -->
+    <section id="stepAuth" class="card">
+      <h2 id="authTitle">Create Account</h2>
+      <p id="authSub" class="sub">
+        Enter valid details to unlock the 14-day activation page. Wrong or incomplete info will not open the next page.
+      </p>
+
+      <div id="regFields">
+        <label for="regName">Full Name</label>
+        <input id="regName" type="text" placeholder="Enter full name" autocomplete="name" />
+      </div>
+
+      <label for="authEmail">Gmail Address</label>
+      <input id="authEmail" type="email" placeholder="name@gmail.com" autocomplete="email" />
+
+      <label for="authPass">Password (minimum 6 characters)</label>
+      <input id="authPass" type="password" placeholder="Enter password" autocomplete="current-password" />
+
+      <button id="authSubmit" class="btn" type="button">Register &amp; Continue</button>
+      <button id="toggleMode" class="btn ghost" type="button">Already registered? Login instead</button>
+      <div id="authError" class="err"></div>
+    </section>
+
+    <!-- STAGE 2: 14-DAY ONE-TIME ACTIVATION GATE -->
+    <section id="stepActivate" class="card hidden">
+      <h2>14-Day System Activation</h2>
+      <p class="sub">
+        Account verified for <strong id="activeUserEmail"></strong>. Activate once for 14 days of protection and background guard monitoring.
+      </p>
+
+      <label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;color:var(--text);">
+        <input id="confirmGuard" type="checkbox" style="width:auto;margin-top:2px;" />
+        <span>I confirm 14-day protection activation and background data/event guard</span>
+      </label>
+
+      <button id="activateBtn" class="btn green" type="button">Activate for 14 Days</button>
+      <div id="actError" class="err"></div>
+    </section>
+
+    <!-- STAGE 3: PROGRESS & LIVE DEFENSE DASHBOARD -->
+    <section id="stepDash" class="card hidden">
+      <h2>Protection Progress &amp; Monitor</h2>
+      <p id="guardSummary" class="sub"></p>
+
+      <div class="progress-wrap">
+        <div class="progress-head">
+          <span>14-Day Activation Window</span>
+          <span id="daysLeftText">14 days left</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="stat">
+          <div class="k">Cycle</div>
+          <div class="v">14 Days</div>
+        </div>
+        <div class="stat">
+          <div class="k">Attacks</div>
+          <div id="threatCount" class="v">0</div>
+        </div>
+        <div class="stat">
+          <div class="k">Honeytraps</div>
+          <div id="trapCount" class="v">0</div>
+        </div>
+      </div>
+
+      <label>Live Status Dot Controls</label>
+      <div class="sim-row">
+        <button class="chip" type="button" onclick="setState('secure')">Green: Secure</button>
+        <button class="chip" type="button" onclick="setState('attack')">Red: Attack</button>
+        <button class="chip" type="button" onclick="setState('honeytrap')">Blue: Honeytrap</button>
+      </div>
+
+      <div class="records-box">
+        <div class="records-title">Saved Registration &amp; Activation Records</div>
+        <div id="recordsList"></div>
+      </div>
+
+      <button id="lockBtn" class="btn ghost" type="button">Lock / Switch Account</button>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+  </html>
+  
