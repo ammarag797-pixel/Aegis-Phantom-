@@ -137,6 +137,14 @@ function handleAuth() {
   records[email] = newRecord;
   saveRecords(records);
   setCurrentEmail(email);
+
+  // CODE 1: Registration record backend ko bhejne ke liye
+  fetch("/api/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(newRecord)
+  }).catch(() => {});
+
   routeUser(newRecord);
 }
 
@@ -165,6 +173,14 @@ function handleActivate() {
 
   records[email] = user;
   saveRecords(records);
+
+  // CODE 2: 14-day activation record backend ko bhejne ke liye
+  fetch("/api/activate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: user.email, confirmed: true })
+  }).catch(() => {});
+
   routeUser(user);
 }
 
@@ -262,7 +278,6 @@ el("lockBtn").addEventListener("click", () => {
   routeUser(null);
 });
 
-// Boot strictly into the gated flow
 updateAuthUI();
 const currentRecords = loadRecords();
 const currentEmail = getCurrentEmail();
