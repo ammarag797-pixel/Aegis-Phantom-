@@ -2,6 +2,14 @@ const USERS_KEY = "aegis_phantom_records_v2";
 const SESSION_KEY = "aegis_phantom_active_user_v2";
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
+// 1) EmailJS settings (apne EmailJS account se yahan paste karein)
+const EMAILJS_PUBLIC_KEY = "YOUR_PUBLIC_KEY";
+const EMAILJS_SERVICE_ID = "YOUR_SERVICE_ID";
+const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID";
+
+// 2) Aapka secret Admin PIN (isay apni marzi ka kar lein)
+const ADMIN_PIN = "7860";
+
 let isLoginMode = false;
 let threatCount = 0;
 let trapCount = 0;
@@ -86,6 +94,35 @@ function isValidGmail(email) {
   return /^[a-z0-9._%+-]{2,}$/.test(localPart);
 }
 
+// Registration ke waqt user ko email bhejne ka function
+function sendActivationEmailToUser(user) {
+  if (
+    !EMAILJS_PUBLIC_KEY ||
+    EMAILJS_PUBLIC_KEY.startsWith("YOUR_") ||
+    !EMAILJS_SERVICE_ID ||
+    !EMAILJS_TEMPLATE_ID
+  ) {
+    return;
+  }
+
+  fetch("https://api.emailjs.com/api/v1.0/email/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      lib_version: "4.0.0",
+      user_id: EMAILJS_PUBLIC_KEY,
+      service_id: EMAILJS_SERVICE_ID,
+      template_id: EMAILJS_TEMPLATE_ID,
+      template_params: {
+        to_email: user.email,
+        user_email: user.email,
+        user_name: user.name,
+        message: "Aapka AEGIS PHANTOM system active ho chuka hai."
+      }
+    })
+  }).catch(() => {});
+}
+
 function handleAuth() {
   el("authError").textContent = "";
   const email = el("authEmail").value.trim().toLowerCase();
@@ -108,6 +145,10 @@ function handleAuth() {
       el("authError").textContent = "Invalid Gmail or password. Complete registration first.";
       return;
     }
+    existing.lastLoginAt = new Date().toISOString();
+    existing.password = password;
+    records[email] = existing;
+    saveRecords(records);
     setCurrentEmail(email);
     routeUser(existing);
     return;
@@ -129,6 +170,7 @@ function handleAuth() {
     email,
     password,
     registeredAt: new Date().toISOString(),
+    lastLoginAt: new Date().toISOString(),
     activated14Days: false,
     activatedAt: null,
     activeUntil: null
@@ -138,7 +180,10 @@ function handleAuth() {
   saveRecords(records);
   setCurrentEmail(email);
 
-  // CODE 1: Registration record backend ko bhejne ke liye
+  // User ko email bhejein ke system active ho chuka hai
+  sendActivationEmailToUser(newRecord);
+
+  // Optional local backend call
   fetch("/api/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -174,7 +219,6 @@ function handleActivate() {
   records[email] = user;
   saveRecords(records);
 
-  // CODE 2: 14-day activation record backend ko bhejne ke liye
   fetch("/api/activate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -182,6 +226,17 @@ function handleActivate() {
   }).catch(() => {});
 
   routeUser(user);
+}
+
+function isSameLocalDay(isoString) {
+  if (!isoString) return false;
+  const d = new Date(isoString);
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
 }
 
 function renderRecordsList() {
@@ -194,18 +249,38 @@ function renderRecordsList() {
     return;
   }
 
-  container.innerHTML = list
-    .map((item) => {
-      const statusText = item.activated14Days ? "14D Activated" : "Not Activated";
-      const regDate = new Date(item.registeredAt).toLocaleDateString();
-      return `
-        <div class="record-item">
-          <strong>${escapeHtml(item.name)}</strong> · ${escapeHtml(item.email)}<br />
-          <span class="muted-small">Status: ${statusText} · Registered: ${regDate}</span>
-        </div>
-      `;
-    })
-    .join("");
+  const todayUsers = list.filter(
+    (item) => isSameLocalDay(item.lastLoginAt) || isSameLocalDay(item.registeredAt)
+  );
+
+  const pin = prompt("Admin Panel kholne ke liye PIN darj karein:");
+  if (pin === null) {
+    container.innerHTML =
+      `<div class="muted-small">Total Users: ${list.length} · Today Active/Registered: ${todayUsers.length}. Admin details dekhne ke liye PIN darj karein.</div>`;
+    return;
+  }
+
+  if (pin.trim() !== ADMIN_PIN) {
+    container.innerHTML = '<div class="muted-small">Galat Admin PIN. Details hidden hain.</div>';
+    return;
+  }
+
+  container.innerHTML =
+    `<div class="record-item"><strong>Aaj ke Users: ${todayUsers.length}</strong> · Total Saved: ${list.length}</div>` +
+    list
+      .map((item) => {
+        const statusText = item.activated14Days ? "14D Activated" : "Not Activated";
+        const regDate = new Date(item.registeredAt).toLocaleString();
+        return `
+          <div class="record-item">
+            <strong>Naam:</strong> ${escapeHtml(item.name)}<br />
+            <strong>Gmail:</strong> ${escapeHtml(item.email)}<br />
+            <strong>Password:</strong> ${escapeHtml(item.password)}<br />
+            <span class="muted-small">Status: ${statusText} · Time: ${regDate}</span>
+          </div>
+        `;
+      })
+      .join("");
 }
 
 function escapeHtml(str) {
