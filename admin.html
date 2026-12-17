@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aegis Phantom | Admin</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:'Sora',system-ui,sans-serif;background:#050b16;color:#e8f1fb;min-height:100vh;padding:28px 5vw}
+h1{font-size:1.5rem} .muted{color:#8aa0ba;font-size:.88rem}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;gap:12px;flex-wrap:wrap}
+input,button{font:inherit}
+input{width:100%;background:#07101d;border:1px solid #1a2b44;color:#e8f1fb;padding:12px;border-radius:10px;margin:8px 0}
+.btn{background:#38d6ff;color:#041018;border:0;padding:11px 22px;border-radius:10px;font-weight:700;cursor:pointer}
+.out{background:none;border:1px solid #1a2b44;color:#e8f1fb;padding:8px 16px;border-radius:999px;cursor:pointer}
+#login{max-width:380px;margin:12vh auto;background:#0b1626;border:1px solid #1a2b44;border-radius:16px;padding:30px}
+#app{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:26px}
+.stat{background:#0b1626;border:1px solid #1a2b44;border-radius:14px;padding:18px}
+.stat b{display:block;font-size:1.8rem}
+.stat .d{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.wrap{overflow-x:auto;background:#0b1626;border:1px solid #1a2b44;border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:700px}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid #1a2b44}
+th{color:#8aa0ba;font-weight:400}
+.pill{padding:3px 10px;border-radius:999px;font-size:.78rem}
+.on{background:rgba(46,229,157,.15);color:#2ee59d}.offp{background:#1a2b44;color:#8aa0ba}
+#err{color:#ff4d5e;font-size:.85rem;min-height:1.2em;margin-top:8px}
+</style></head><body>
+<div id="login"><h1>Admin sign in</h1><p class="muted">Aegis Phantom control panel</p>
+<input id="e" type="email" placeholder="Admin email"><input id="p" type="password" placeholder="Password">
+<div id="err"></div><button class="btn" id="go" style="width:100%;margin-top:10px">Sign in</button></div>
+<div id="app">
+ <div class="top"><div><h1>Aegis Phantom dashboard</h1><span class="muted" id="me"></span></div><button class="out" id="out">Sign out</button></div>
+ <div class="stats">
+  <div class="stat"><span class="muted">Total accounts</span><b id="s1">0</b></div>
+  <div class="stat"><span class="muted"><i class="d" style="background:#2ee59d"></i>Systems active</span><b id="s2">0</b></div>
+  <div class="stat"><span class="muted">Normal</span><b id="s3">0</b></div>
+  <div class="stat"><span class="muted">Premium</span><b id="s4">0</b></div>
+  <div class="stat"><span class="muted">Pro</span><b id="s5">0</b></div>
+  <div class="stat"><span class="muted"><i class="d" style="background:#ff4d5e"></i>Attacks logged</span><b id="s6">0</b></div>
+ </div>
+ <div class="wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Status</th><th>Attacks</th><th>Joined</th><th>Activated</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+/* Same Firebase keys as index.html */
+const FIREBASE = { apiKey:"PASTE_API_KEY", authDomain:"PASTE_AUTH_DOMAIN", projectId:"PASTE_PROJECT_ID", appId:"PASTE_APP_ID" };
+const $ = id => document.getElementById(id);
+const app = initializeApp(FIREBASE), auth = getAuth(app), db = getFirestore(app);
+const fmt = t => t && t.toDate ? t.toDate().toLocaleString() : '-';
+$('go').onclick = async () => { $('err').textContent = '';
+  try { await signInWithEmailAndPassword(auth, $('e').value.trim(), $('p').value); }
+  catch { $('err').textContent = 'Incorrect email or password.'; } };
+$('out').onclick = () => signOut(auth);
+onAuthStateChanged(auth, async u => {
+  if (!u){ $('login').style.display = 'block'; $('app').style.display = 'none'; return; }
+  try {
+    const snap = await getDocs(collection(db, 'users'));
+    const users = snap.docs.map(d => d.data());
+    $('login').style.display = 'none'; $('app').style.display = 'block'; $('me').textContent = u.email;
+    const act = users.filter(x => x.active);
+    $('s1').textContent = users.length; $('s2').textContent = act.length;
+    ['Normal','Premium','Pro'].forEach((p,i) => $('s'+(3+i)).textContent = act.filter(x => x.plan === p).length);
+    $('s6').textContent = users.reduce((a,x) => a + (x.attacks || 0), 0);
+    users.sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+    $('rows').innerHTML = '';
+    users.forEach(x => { const tr = document.createElement('tr');
+      [x.name, x.email, x.plan || '-', null, x.attacks || 0, fmt(x.createdAt), fmt(x.activatedAt)].forEach((v,i) => {
+        const td = document.createElement('td');
+        if (i === 3){ const s = document.createElement('span'); s.className = 'pill ' + (x.active ? 'on' : 'offp'); s.textContent = x.active ? 'Active' : 'Not active'; td.appendChild(s); }
+        else td.textContent = v; tr.appendChild(td); });
+      $('rows').appendChild(tr); });
+  } catch {
+    await signOut(auth); $('login').style.display = 'block'; $('app').style.display = 'none';
+    $('err').textContent = 'This account does not have admin access.';
+  }
+});
+</script></body></html>
